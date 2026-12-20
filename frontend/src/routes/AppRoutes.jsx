@@ -8,9 +8,18 @@ import Dashboard from "../pages/Dashboard";
 import SignIn from "../pages/SignIn";
 import Placeholder from "../pages/Placeholder";
 import NotFound from "../pages/NotFound";
+const UiKit = React.lazy(() => import("../pages/UiKit"));
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route
+        path="/ui-kit"
+        element={
+          <React.Suspense fallback={<p>Opening UI kit…</p>}>
+            <UiKit />
+          </React.Suspense>
+        }
+      />{" "}
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/" element={<AppLayout />}>
         <Route index element={<Dashboard />} />

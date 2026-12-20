@@ -1,5 +1,17 @@
 # Finco frontend
 
+**New teammate?** Start the development server below and add `/ui-kit` to the local URL. Try Buttons first, then Forms. This guide is a separate route so it stays out of the finance sidebar.
+
+### First exercise
+
+1. Open `src/examples/Buttons.jsx` and change the visible text Approve to Approve claim. Save. Check the guide in the browser.
+2. Click it. The message still comes from the onClick function. Change that message next. Undo both practice edits before committing.
+3. Compare `src/components/Button.jsx` with `src/pages/Approval.jsx`. The first file defines the control. The second chooses its text and action for one screen.
+
+The guide imports each example twice. React runs one copy and Vite reads the same source as text for Copy code. Edit examples in `src/examples`, explanations in `src/pages/UiKit.jsx`, and guide styling in `src/styles/guide.css`.
+
+### Local setup
+
 Use Node.js 24 LTS or newer. From this directory run `npm ci` and `npm run dev`. Open the URL Vite prints.
 
 - / shows sample financial data. No audit verification runs.

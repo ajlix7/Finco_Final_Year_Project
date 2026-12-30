@@ -11,12 +11,14 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node --env-file-if-exists=.env src/server.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations --migration-file-language sql",
-    "migrate:create": "npm run migrate -- create"
+    "migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations -j sql --check-order -d MIGRATION_DATABASE_URL",
+    "migrate:create": "npm run migrate -- create",
+    "migrate:test": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations -j sql --check-order -d TEST_MIGRATION_DATABASE_URL",
+    "test:db": "npm run migrate:test -- up && npm test -- tests/db"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

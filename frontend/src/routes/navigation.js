@@ -1,4 +1,5 @@
 import {
+  Wallet,
   LayoutDashboard,
   ClipboardCheck,
   Receipt,
@@ -15,6 +16,7 @@ export const pages = [
   ["Ledger", BookOpen],
   ["Suppliers", Truck],
   ["Sales", ShoppingBag],
+  ["Budgets", Wallet],
   ["Reports", ChartColumn],
   ["Integrity", ShieldCheck],
 ];

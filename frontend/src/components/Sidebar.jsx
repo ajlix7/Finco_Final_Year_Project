@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Link } from "react-router-dom";
 import { NavLink } from "react-router-dom";
 import { LogIn } from "lucide-react";
@@ -13,6 +13,7 @@ export default function Sidebar({ open, onClose }) {
           <NavLink key={name} to={i ? "/" + name.toLowerCase() : "/"}>
             <Icon />
             {name}
+            {name === "Approvals" ? " (7)" : ""}
           </NavLink>
         ))}
       </nav>

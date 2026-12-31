@@ -46,7 +46,29 @@ jobs:
       - name: Create database roles and databases
         run: psql -h localhost -U postgres -v owner_pw=ci_owner -v app_pw=ci_app -f db/setup.sql
       - run: npm run migrate:test -- up
+      - name: Generate a one-day localhost certificate for TLS acceptance tests
+        run: |
+          umask 077
+          tls_dir=$(mktemp -d "$RUNNER_TEMP/finco-tls.XXXXXXXX")
+          cat > "$tls_dir/localhost.cnf" <<'EOF'
+          [req]
+          prompt = no
+          distinguished_name = dn
+          x509_extensions = server
+          [dn]
+          CN = localhost
+          [server]
+          subjectAltName = DNS:localhost,IP:127.0.0.1
+          basicConstraints = critical,CA:FALSE
+          extendedKeyUsage = serverAuth
+          EOF
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 \
+            -config "$tls_dir/localhost.cnf" -keyout "$tls_dir/localhost.key" -out "$tls_dir/localhost.crt"
+          echo "TEST_TLS_CERT_FILE=$tls_dir/localhost.crt" >> "$GITHUB_ENV"
+          echo "TEST_TLS_KEY_FILE=$tls_dir/localhost.key" >> "$GITHUB_ENV"
       - run: npm test -- --coverage
+        env:
+          REQUIRE_ACCEPTANCE_ENV: 'true'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

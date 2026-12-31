@@ -1,10 +1,12 @@
 import { config } from './config/index.js';
 import { createApp } from './app.js';
+import { createApiServer } from './https.js';
 import { logger } from './shared/logger.js';
 import { pool } from './shared/db/pool.js';
 
-const server = createApp().listen(config.PORT, () => {
-  logger.info(`FincoERP API listening on port ${config.PORT}`);
+const server = createApiServer(createApp(), config);
+server.listen(config.PORT, () => {
+  logger.info({ transport: config.API_TRANSPORT }, `FincoERP API listening on port ${config.PORT}`);
 });
 
 // Stop cleanly: finish open requests, then close database connections.

@@ -1,10 +1,25 @@
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { config } from '../../config/index.js';
 import { logger } from '../logger.js';
 
 // One connection pool for the whole API. The pool opens connections only
 // when a query runs, so the app can start before the database is reachable.
-export const pool = new pg.Pool({ connectionString: config.DATABASE_URL });
+export function poolOptions(settings) {
+  const connectionString = settings.DATABASE_URL;
+  if (settings.NODE_ENV !== 'production') return { connectionString };
+
+  // pg can replace the entire TLS options object with URL parameters.
+  const url = new URL(connectionString);
+  if (!url.hostname || [...url.searchParams.keys()].some((key) => /^ssl|^host$/i.test(key))) {
+    throw new Error('Use a production database hostname without host or SSL query overrides');
+  }
+  const ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: true };
+  if (settings.DATABASE_CA_FILE) ssl.ca = readFileSync(settings.DATABASE_CA_FILE);
+  return { connectionString, ssl };
+}
+
+export const pool = new pg.Pool(poolOptions(config));
 
 pool.on('error', (err) => {
   logger.error({ err }, 'Unexpected error on an idle database connection');

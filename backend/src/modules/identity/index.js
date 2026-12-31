@@ -2,4 +2,4 @@
 //
 // This file is the module's public interface. Other modules may import
 // only from here, never from this module's inner files.
-export {};
+export { hashPassword, login, protectedAction, logout, staffRoles } from './sessions.js';

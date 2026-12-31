@@ -1,18 +1,4 @@
-import { describeDb, withRollback, expectDbError, seedBase, addUser } from './helpers.js';
-
-async function addClaim(db, base, claimantId) {
-  const { rows } = await db.query(
-    `INSERT INTO expense_claims (ref_no, claim_type, claimant_id, department_id, purpose, total_kobo, created_by)
-     VALUES (next_number('claim'), 'reimbursement', $1, $2, 'Taxi', 1200000, $1) RETURNING id`,
-    [claimantId, base.departmentId],
-  );
-  await db.query(
-    `INSERT INTO expense_claim_lines (claim_id, line_no, category_id, amount_kobo, expense_date, receipt_type)
-     VALUES ($1, 1, $2, 1200000, '2027-02-03', 'e_receipt')`,
-    [rows[0].id, base.categoryId],
-  );
-  return rows[0].id;
-}
+import { describeDb, withRollback, expectDbError, seedBase, addUser, addClaim } from './helpers.js';
 
 const addStep = (db, claimId, level, role, approverId) =>
   db.query(
@@ -22,6 +8,51 @@ const addStep = (db, claimId, level, role, approverId) =>
   );
 
 describeDb('approval rules enforced by the database', () => {
+  it('protects a claim entered by someone other than the claimant', async () => {
+    await withRollback(async (db) => {
+      const base = await seedBase(db);
+      const id = await addClaim(db, base, base.users.claimant);
+      const manager = base.users.line_manager;
+      await db.query('UPDATE expense_claims SET created_by = $1 WHERE id = $2', [manager, id]);
+      await expectDbError(db, () => addStep(db, id, 1, 'line_manager', manager), /BR-01/);
+    });
+  });
+
+  it('keeps approved bill history and applies BR-02 across rounds', async () => {
+    await withRollback(async (db) => {
+      const { users } = await seedBase(db);
+      const { rows } = await db.query(
+        `WITH supplier AS (INSERT INTO suppliers (name) VALUES ('Sample') RETURNING id)
+         INSERT INTO supplier_bills
+           (ref_no, supplier_id, bill_date, due_date, subtotal_kobo, total_kobo, created_by)
+         SELECT 'B-2', id, CURRENT_DATE, CURRENT_DATE, 100, 100, $1 FROM supplier RETURNING id`,
+        [users.bookkeeper],
+      );
+      const bill = rows[0].id;
+      const first = users.line_manager;
+      await db.query(
+        `INSERT INTO approval_steps (bill_id, level, required_role, approver_id, decision, decided_at)
+         VALUES ($1, 1, 'line_manager', $2, 'approved', now())`,
+        [bill, first],
+      );
+      await expectDbError(
+        db,
+        () => db.query("UPDATE approval_steps SET decision = 'pending' WHERE bill_id = $1", [bill]),
+        /BR-02/,
+      );
+      await db.query("UPDATE users SET role = 'general_manager' WHERE id = $1", [first]);
+      const approve = (user) =>
+        db.query(
+          `INSERT INTO approval_steps
+             (bill_id, round, level, required_role, approver_id, decision, decided_at)
+           VALUES ($1, 2, 2, 'general_manager', $2, 'approved', now())`,
+          [bill, user],
+        );
+      await expectDbError(db, () => approve(first), /BR-02/);
+      expect((await approve(users.general_manager)).rowCount).toBe(1);
+    });
+  });
+
   it('accepts the normal routing: line manager, then general manager', async () => {
     await withRollback(async (db) => {
       const base = await seedBase(db);

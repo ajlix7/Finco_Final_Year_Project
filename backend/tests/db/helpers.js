@@ -131,6 +131,20 @@ export async function seedBase(client) {
   return { departmentId, users, periodId: period.id, accounts, categoryId: category.id };
 }
 
+export async function addClaim(db, base, claimantId) {
+  const { rows } = await db.query(
+    `INSERT INTO expense_claims (ref_no, claim_type, claimant_id, department_id, purpose, total_kobo, created_by)
+     VALUES (next_number('claim'), 'reimbursement', $1, $2, 'Taxi', 1200000, $1) RETURNING id`,
+    [claimantId, base.departmentId],
+  );
+  await db.query(
+    `INSERT INTO expense_claim_lines (claim_id, line_no, category_id, amount_kobo, expense_date, receipt_type)
+     VALUES ($1, 1, $2, 1200000, '2027-02-03', 'e_receipt')`,
+    [rows[0].id, base.categoryId],
+  );
+  return rows[0].id;
+}
+
 /**
  * Creates a journal the way the API will: draft entry, then lines, then the
  * final status. `lines` is a list of [accountId, debitKobo, creditKobo].

@@ -5,6 +5,7 @@ import { pinoHttp } from 'pino-http';
 import { rateLimit } from 'express-rate-limit';
 import { config } from './config/index.js';
 import { configureTransport } from './https.js';
+import { approveAction, approverRoles } from './modules/approvals/index.js';
 import { login, logout, protectedAction, staffRoles } from './modules/identity/index.js';
 import { pool, withTransaction } from './shared/db/pool.js';
 import { logger } from './shared/logger.js';
@@ -14,6 +15,8 @@ import { errorHandler, notFoundHandler } from './shared/http/errorHandler.js';
 export function createApp({
   database = pool,
   transaction = withTransaction,
+  postApproved,
+  readOverBudget,
   transport = config,
 } = {}) {
   const app = express();
@@ -51,9 +54,12 @@ export function createApp({
   // routers. Only explicitly interactive operations refresh the idle timer.
   const api = express.Router();
   const session = (_db, { id, role }) => ({ id, role });
+  const approveClaim = approveAction('claim', postApproved, readOverBudget);
   const routes = [
     ['get', '/auth/session', staffRoles, session],
     ['post', '/auth/logout', staffRoles, logout],
+    ['post', '/claims/:id/approve', approverRoles, approveClaim, true],
+    ['post', '/bills/:id/approve', approverRoles, approveAction('bill', postApproved), true],
   ];
   for (const [method, path, roles, action, interactive] of routes) {
     api[method](path, protectedAction(transaction, roles, action, interactive));

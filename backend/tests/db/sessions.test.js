@@ -110,10 +110,18 @@ describeDb('TC-NFR-05 login and direct requests', () => {
     });
   });
 
-  it('rejects sessions from an earlier role', async () => {
+  it('rejects missing credentials, forged roles and sessions from an earlier role', async () => {
     await withRollback(async (db) => {
       const { app, id } = await setup(db);
       const { token } = (await signIn(app).expect(200)).body;
+      for (const path of ['/api/claims/1/approve', '/api/bills/1/approve']) {
+        await request(app).post(path).expect(401);
+        await request(app)
+          .post(path)
+          .auth(token, { type: 'bearer' })
+          .send({ role: 'line_manager' })
+          .expect(403);
+      }
       await db.query("UPDATE users SET role = 'line_manager' WHERE id = $1", [id]);
       await session(app, token).expect(401);
       await db.query("UPDATE users SET role = 'verifier' WHERE id = $1", [id]);

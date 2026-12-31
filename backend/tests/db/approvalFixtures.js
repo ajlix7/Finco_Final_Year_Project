@@ -53,13 +53,44 @@ export async function routedClaim(db, base, { aboveB = false } = {}) {
   return `/api/claims/${id}/approve`;
 }
 
+// Existing, explicitly assigned steps only. The bill submission policy is OPEN-02.
+export async function assignedBill(
+  db,
+  base,
+  { manager = base.users.line_manager, gm = null } = {},
+) {
+  const { rows } = await db.query(
+    `WITH supplier AS (INSERT INTO suppliers (name) VALUES ('Sample') RETURNING id)
+     INSERT INTO supplier_bills
+       (ref_no, supplier_id, bill_date, due_date, subtotal_kobo, total_kobo, created_by, current_level)
+     SELECT next_number('supplier_bill'), id, CURRENT_DATE, CURRENT_DATE, 1200000, 1200000, $1, 1
+     FROM supplier RETURNING id`,
+    [base.users.bookkeeper],
+  );
+  const id = rows[0].id;
+  await db.query(
+    `INSERT INTO supplier_bill_lines
+       (bill_id, line_no, description, expense_account_id, net_kobo, vat_rate_bp, vat_kobo)
+     VALUES ($1, 1, 'Fuel', $2, 1200000, 0, 0)`,
+    [id, base.accounts.fuel],
+  );
+  await db.query(
+    `INSERT INTO approval_steps (bill_id, level, required_role, approver_id)
+     VALUES ($1, 1, 'line_manager', $2), ($1, 2, 'general_manager', $3)`,
+    [id, manager, gm],
+  );
+  return `/api/bills/${id}/approve`;
+}
+
 export function postFixture(db, base, { source, id }, { credit = 1200000, status } = {}) {
+  const payable =
+    source === 'supplier_bill' ? base.accounts.payables : base.accounts.reimbursementPayable;
   return addJournal(
     db,
     base,
     [
       [base.accounts.fuel, 1200000, 0],
-      [base.accounts.reimbursementPayable, 0, credit],
+      [payable, 0, credit],
     ],
     {
       sourceType: source,

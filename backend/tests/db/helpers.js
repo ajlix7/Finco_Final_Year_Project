@@ -115,6 +115,7 @@ export async function seedBase(client) {
     ).id;
   const accounts = {
     bank: await account('1010', 'Bank', 'asset', { isBank: true }),
+    payables: await account('2100', 'Payables', 'liability', { systemKey: 'payables' }),
     staffAdvances: await account('1150', 'Staff advances', 'asset', {
       systemKey: 'staff_advances',
     }),

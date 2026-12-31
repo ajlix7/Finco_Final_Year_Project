@@ -27,12 +27,16 @@ describeDb('audit trail rules enforced by the database', () => {
     });
   });
 
-  it('starts the chain at 1 with a zero previous hash', async () => {
+  it('reports the chain head: 0 and a zero hash when empty, else the last entry', async () => {
     await withRollback(async (db) => {
       const { rows } = await db.query('SELECT seq_no, hash FROM audit_chain_head()');
-      // The test database never commits audit rows, so the chain is empty here.
-      expect(Number(rows[0].seq_no)).toBe(0);
-      expect(rows[0].hash).toBe('0'.repeat(64));
+      // API tests commit real audit entries, so the chain may not be empty.
+      const last = await db.query(
+        'SELECT seq_no, hash FROM audit_log_entries ORDER BY seq_no DESC LIMIT 1',
+      );
+      const expected = last.rows[0] ?? { seq_no: '0', hash: '0'.repeat(64) };
+      expect(String(rows[0].seq_no)).toBe(String(expected.seq_no));
+      expect(rows[0].hash).toBe(expected.hash);
     });
   });
 

@@ -6,7 +6,6 @@ import { config } from './config/index.js';
 import { logger } from './shared/logger.js';
 import { errorHandler, notFoundHandler } from './shared/http/errorHandler.js';
 
-// Builds the Express app without starting it, so tests can use it directly.
 export function createApp() {
   const app = express();
 
@@ -19,9 +18,6 @@ export function createApp() {
   app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
   });
-
-  // Module routes are mounted here as each module is built, e.g.
-  // app.use('/api/claims', claimsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

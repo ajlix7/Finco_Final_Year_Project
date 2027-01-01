@@ -1,7 +1,7 @@
 import pino from 'pino';
 import { config } from '../config/index.js';
 
-// Never log passwords, session cookies or tokens.
+// passwords, session cookies or tokens arent logged
 export const logger = pino({
   level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
   redact: [

@@ -1,0 +1,3 @@
+# Use LF line endings for all text files on every machine (Windows included),
+# so Prettier gives the same result locally as in CI.
+* text=auto eol=lf

@@ -7,7 +7,6 @@ const server = createApp().listen(config.PORT, () => {
   logger.info(`FincoERP API listening on port ${config.PORT}`);
 });
 
-// Stop cleanly: finish open requests, then close database connections.
 function shutdown(signal) {
   logger.info(`${signal} received, shutting down`);
   server.close(async () => {
